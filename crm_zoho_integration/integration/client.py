@@ -1,5 +1,8 @@
-import requests
+from html import escape
 from json import JSONDecodeError
+
+import frappe
+import requests
 
 
 def _prepare_headers(headers=None, access_token=None):
@@ -55,6 +58,15 @@ def post(
         json=json,
     )
     if throw:
+        if res.status_code == 400 and endpoint.endswith("/createdocument"):
+            try:
+                body = res.json()
+            except ValueError:
+                body = None
+            if isinstance(body, dict) and body.get("code") in (12000, "12000"):
+                message = body.get("message")
+                if isinstance(message, str) and message.strip():
+                    frappe.throw(escape(message.strip()))
         res.raise_for_status()
 
     return _get_response_data(res)
